@@ -8,6 +8,7 @@ Open Rattle's own libraries for building whole apps in Rattle: the front end, th
 | [`ui-state`](ui-state/README.md) | Signals and the app runtime: messages in, patches out; global signals; typed routes, nested layouts, links, history, scroll restore and redirects | `ui` | [#56](https://github.com/openrattleorg/rattle/issues/56) |
 | [`ui-primitives`](ui-primitives/README.md) | Accessible dialog, popover, menu, tabs, accordion, slider, switch, tooltip, select and toast, with keyboard use and screen-reader roles, unstyled | `ui` | [#327](https://github.com/openrattleorg/rattle/issues/327) |
 | [`http`](http/README.md) | HTTP/1.1 request parsing, responses and routing, with no I/O | | [#69](https://github.com/openrattleorg/rattle/issues/69) |
+| [`http2`](http2/README.md) | HTTP/2 HPACK header compression (RFC 7541), pure with no I/O | | [#272](https://github.com/openrattleorg/rattle/issues/272) |
 | [`ws`](ws/README.md) | WebSockets (RFC 6455): both sides of the handshake, a client's masked frames, frames in any split, UTF-8 and close checks, the closing handshake, a socket over any blocking stream | `http` | [#274](https://github.com/openrattleorg/rattle/issues/274) |
 | [`json`](json/README.md) | JSON values, strict decode and encode | | [#69](https://github.com/openrattleorg/rattle/issues/69) |
 | [`ui-web`](ui-web/README.md) | Browser renderer for WebAssembly apps, with a counter and a size check | `ui`, `ui-state`, `json` | [#259](https://github.com/openrattleorg/rattle/issues/259) |

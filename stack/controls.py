@@ -1739,6 +1739,18 @@ CONTROLS = [
     ("rpc", "rpc/src/lib.rs",
      '                Ok(bytes) => Answer::Download(bytes),\n                Err(e) => Answer::Done(Outcome::Err(e)),', '                Ok(bytes) => Answer::Download(bytes),\n                Err(e) => Answer::Done(Outcome::Ok(e)),',
      'the_functions_error_comes_back_typed'),
+    ("http2", "http2/src/hpack/integer.rs",
+     "if shift >= 64 || (low != 0 && low.leading_zeros() < shift) {", "if shift >= 64 {",
+     "integer_invalid_prefix_truncated_and_overflow_are_refused"),
+    ("http2", "http2/src/hpack/huffman.rs",
+     "if sym == EOS_SYMBOL {", "if sym == EOS_SYMBOL && false {",
+     "huffman_invalid_padding_and_eos_symbol_are_refused"),
+    ("http2", "http2/src/hpack/huffman.rs",
+     "if bits_since_emit > 7 || !padding_all_ones {", "if bits_since_emit > 7 || (!padding_all_ones && false) {",
+     "huffman_invalid_padding_and_eos_symbol_are_refused"),
+    ("http2", "http2/src/hpack/table.rs",
+     "if entry_size > self.max_size {", "if entry_size > self.max_size && false {",
+     "static_and_dynamic_tables_index_lookup_and_evict_per_rfc7541"),
 ]
 
 
