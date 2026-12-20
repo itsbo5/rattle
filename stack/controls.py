@@ -1751,6 +1751,12 @@ CONTROLS = [
     ("http2", "http2/src/hpack/table.rs",
      "if entry_size > self.max_size {", "if entry_size > self.max_size && false {",
      "static_and_dynamic_tables_index_lookup_and_evict_per_rfc7541"),
+    ("http2", "http2/src/hpack/mod.rs",
+     "if saw_header {", "if false && saw_header {",
+     "dynamic_table_size_updates_and_protocol_limits_are_enforced"),
+    ("http2", "http2/src/hpack/mod.rs",
+     "if headers.len() >= limits.max_header_count {", "if headers.len() > limits.max_header_count {",
+     "malformed_blocks_and_decoder_limits_are_refused"),
 ]
 
 
