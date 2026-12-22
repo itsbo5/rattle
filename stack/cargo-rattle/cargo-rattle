@@ -11,6 +11,7 @@ into the archive an author uploads, and adds an archive to a program by URL.
 There is no index yet, so `add` takes a URL; `cargo rattle add http` comes with the
 index (rfcs/0000-packages.md, step 5).
 
+  cargo rattle new PATH         create a new Rattle package folder
   cargo rattle pack [FOLDER]    make NAME-VERSION.zip from a folder; print its sha256
   cargo rattle add URL          download an archive, check its sha256, read the
                                 manifest inside, and write the dependency entry
@@ -301,6 +302,66 @@ def cmd_proof_status(args):
         if pr and pr.get("checked"):
             extra = "  (checked: %s)" % pr["checked"]
         print("%-20s %s%s" % (n, marks[p], extra))
+
+
+def _write_json_manifest(path, data):
+    """Write a manifest JSON file with two-space formatting and LF endings."""
+    Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def _check_new_package_name(name):
+    """Validate a new package name against Rattle's naming rules."""
+    if not _NAME_OK.match(name):
+        die("invalid package name %r: must be lowercase ASCII letters and digits, starting with "
+            "a letter (override the folder name with --name)" % name)
+    if name in _DOC_LIBRARIES:
+        die("package name %r collides with Rattle's standard library crate of the same name "
+            "(choose another name with --name)" % name)
+
+
+def _scaffold_package(dest, *, name, is_bin, is_init=False):
+    """Create Rattle.json, rattle.toml, and starter src/ files for `new` or `init`."""
+    _check_new_package_name(name)
+    src = dest / "src"
+    src.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "name": name,
+        "version": "0.1.0",
+        "crates": {name: {"path": ".", "deps": ["std"]}},
+    }
+    _write_json_manifest(dest / MANIFEST, manifest)
+
+    toml_path = dest / "rattle.toml"
+    if not toml_path.exists():
+        toml_path.write_text('[package]\nlicense = "Apache-2.0"\n', encoding="utf-8", newline="\n")
+
+    has_lib = any((src / ("lib" + ext)).exists() for ext in (".rt", ".rs"))
+    has_main = any((src / ("main" + ext)).exists() for ext in (".rt", ".rs"))
+    if is_bin:
+        if not has_main:
+            (src / "main.rt").write_text(
+                '//! Starter binary.\n\n#![dialect(Rust)]\n\nfn main() {\n    println!("Hello, world!");\n}\n',
+                encoding="utf-8", newline="\n")
+    elif not has_lib:
+        (src / "lib.rt").write_text(
+            "#![dialect(Rust)]\n\npub fn add(a: u32, b: u32) -> u32 {\n    a.wrapping_add(b)\n}\n",
+            encoding="utf-8", newline="\n")
+
+    kind = "binary (application)" if is_bin else "library"
+    verb = "initialized" if is_init else "created"
+    print("cargo rattle: %s %s `%s` package in %s" % (verb, kind, name, dest))
+
+
+def cmd_new(args):
+    """`cargo rattle new PATH [--bin | --lib] [--name NAME]`."""
+    dest = Path(args.path)
+    if dest.exists():
+        die("destination `%s` already exists (use `cargo rattle init` to initialize an "
+            "existing folder)" % dest)
+    resolved_name = args.name if args.name is not None else dest.resolve().name
+    _check_new_package_name(resolved_name)
+    dest.mkdir(parents=True)
+    _scaffold_package(dest, name=resolved_name, is_bin=bool(args.bin), is_init=False)
 
 
 # ---------------------------------------------------------------------------
@@ -4873,6 +4934,16 @@ def main():
     p.add_argument("name", nargs="+", help="a program, as `install --list` shows it")
     p.add_argument("--root", metavar="DIR", help="the root that `install` used")
     p.set_defaults(fn=cmd_uninstall)
+
+    p = sub.add_parser("new", help="create a new Rattle package folder",
+                       description="Create a new Rattle package folder with Rattle.json, "
+                                   "rattle.toml, and starter src/ files.")
+    p.add_argument("path", help="the folder to create")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--bin", action="store_true", help="use a binary (src/main.rt) template")
+    g.add_argument("--lib", action="store_true", help="use a library (src/lib.rt) template (default)")
+    p.add_argument("--name", help="set the package name (default: folder name)")
+    p.set_defaults(fn=cmd_new)
 
     argv = sys.argv[1:]
     # Cargo runs `cargo-rattle rattle ARGS` for `cargo rattle ARGS`; run by
