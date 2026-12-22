@@ -5,6 +5,7 @@ mod accordion;
 mod dialog;
 mod menu;
 mod popover;
+mod radio_group;
 mod roving;
 mod select;
 mod slider;

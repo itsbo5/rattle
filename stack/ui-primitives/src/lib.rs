@@ -1,5 +1,5 @@
 //! Accessible primitive components: dialog, popover, menu, tabs,
-//! accordion, slider, switch, tooltip, select and toast. Each is a plain
+//! radio group, accordion, slider, switch, tooltip, select and toast. Each is a plain
 //! state value with a `key` method for the keyboard and a view that builds
 //! an element tree with the roles, states and relations a screen reader
 //! needs, so an app gets keyboard use, focus and announcements right by
@@ -20,6 +20,7 @@ pub mod key;
 pub mod menu;
 mod part;
 pub mod popover;
+pub mod radio_group;
 pub mod roving;
 pub mod select;
 pub mod slider;

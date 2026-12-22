@@ -10,6 +10,7 @@ Each component is a plain state value with a `key` method for the keyboard and a
 | [`src/popover.rs`](src/popover.rs) | A button and a panel; Escape or a click outside closes it |
 | [`src/menu.rs`](src/menu.rs) | A menu button: arrows go round the items, Home/End, typeahead, Enter chooses, Escape and Tab close, even with every item disabled |
 | [`src/tabs.rs`](src/tabs.rs) | Tabs: Left/Right select and go round, only the selected tab takes Tab, other panels hidden |
+| [`src/radio_group.rs`](src/radio_group.rs) | A radio group: Right/Down and Left/Up select and go round, Space selects the focused item, first enabled takes Tab when nothing is selected |
 | [`src/accordion.rs`](src/accordion.rs) | Headings with buttons that show or hide named regions, one or several open |
 | [`src/slider.rs`](src/slider.rs) | A whole-number slider: arrows, Page Up/Down, Home/End, clamped and snapped to steps |
 | [`src/switch.rs`](src/switch.rs) | An on/off switch: Space or Enter flips it |
