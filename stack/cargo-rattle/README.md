@@ -7,6 +7,7 @@ and proves the crates from their source. This is the other half — the tools an
 author and a user run outside Bazel:
 
 ```console
+$ cargo rattle remove NAME...   # remove dependencies from Rattle.json (--dry-run)
 $ cargo rattle pack [FOLDER]    # make NAME-VERSION.zip; print its sha256
 $ cargo rattle add URL          # download, check sha256, write the dependency entry
 $ cargo rattle proof-status     # render the verdict table: what proved what
@@ -834,6 +835,9 @@ is a folder that each test fills.
 
 `tests/test_search.py` covers `search`: what matches and in which order, the display, the
 cleaning of text, and both sources (a folder, and a `search.json` that a fake serves).
+
+`tests/test_remove.py` covers `remove`: dropping dependencies from `packages`, `requires`,
+and crate `deps`, `--dry-run`, `--manifest-path`, and refusing missing dependencies.
 
 `tests/test_publish.py` covers `publish`, `yank` and `unyank`: each rule of the
 index that an entry can break has a package that breaks it and is refused with the

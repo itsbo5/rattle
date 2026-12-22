@@ -11,6 +11,7 @@ into the archive an author uploads, and adds an archive to a program by URL.
 There is no index yet, so `add` takes a URL; `cargo rattle add http` comes with the
 index (rfcs/0000-packages.md, step 5).
 
+  cargo rattle remove NAME...   remove dependencies from Rattle.json
   cargo rattle pack [FOLDER]    make NAME-VERSION.zip from a folder; print its sha256
   cargo rattle add URL          download an archive, check its sha256, read the
                                 manifest inside, and write the dependency entry
@@ -301,6 +302,58 @@ def cmd_proof_status(args):
         if pr and pr.get("checked"):
             extra = "  (checked: %s)" % pr["checked"]
         print("%-20s %s%s" % (n, marks[p], extra))
+
+
+def cmd_remove(args):
+    """`cargo rattle remove NAME... [--manifest-path FILE] [--dry-run]`."""
+    if args.manifest_path:
+        manifest_path = Path(args.manifest_path)
+        if not manifest_path.is_file():
+            die("%s does not exist or is not a file" % manifest_path)
+        manifest_path = manifest_path.resolve()
+    else:
+        root = package_root(Path.cwd().resolve())
+        if root is None:
+            die("no %s in %s or above it" % (MANIFEST, Path.cwd()))
+        manifest_path = root / MANIFEST
+
+    data = _json_object(manifest_path)
+    packages = data.get("packages")
+    requires = data.get("requires")
+    if packages is not None and type(packages) is not dict:
+        die("`packages` of %s has to be an object" % manifest_path)
+    if requires is not None and type(requires) is not dict:
+        die("`requires` of %s has to be an object" % manifest_path)
+
+    wanted = list(dict.fromkeys(args.package))
+    present_pkgs = packages if type(packages) is dict else {}
+    present_reqs = requires if type(requires) is dict else {}
+    missing = [n for n in wanted if n not in present_pkgs and n not in present_reqs]
+    if missing:
+        known = sorted(set(present_pkgs) | set(present_reqs))
+        die("dependenc%s %s could not be found in %s (present: %s)" % (
+            "y" if len(missing) == 1 else "ies",
+            ", ".join(q(m) for m in missing),
+            manifest_path,
+            ", ".join(known) or "none"))
+
+    if args.dry_run:
+        for name in wanted:
+            print("cargo rattle: would remove %s from %s (dry run)" % (name, manifest_path))
+        return
+
+    local_crates = set(data["crates"]) if type(data.get("crates")) is dict else set()
+    for name in wanted:
+        if type(packages) is dict:
+            packages.pop(name, None)
+        if type(requires) is dict:
+            requires.pop(name, None)
+        if name not in local_crates and type(data.get("crates")) is dict:
+            for entry in data["crates"].values():
+                if type(entry) is dict and type(entry.get("deps")) is list:
+                    entry["deps"] = [d for d in entry["deps"] if d != name]
+        print("cargo rattle: removed %s from %s" % (name, manifest_path))
+    manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 # ---------------------------------------------------------------------------
@@ -4873,6 +4926,14 @@ def main():
     p.add_argument("name", nargs="+", help="a program, as `install --list` shows it")
     p.add_argument("--root", metavar="DIR", help="the root that `install` used")
     p.set_defaults(fn=cmd_uninstall)
+
+    p = sub.add_parser("remove", help="remove dependencies from Rattle.json",
+                       description="Remove named dependencies from packages, requires, and "
+                                   "crate deps in Rattle.json.")
+    p.add_argument("package", nargs="+", metavar="NAME", help="dependency name(s) to remove")
+    p.add_argument("--manifest-path", metavar="FILE", help="path to Rattle.json")
+    p.add_argument("--dry-run", action="store_true", help="say what would change without writing")
+    p.set_defaults(fn=cmd_remove)
 
     argv = sys.argv[1:]
     # Cargo runs `cargo-rattle rattle ARGS` for `cargo rattle ARGS`; run by
