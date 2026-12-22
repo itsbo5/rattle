@@ -8,6 +8,7 @@ author and a user run outside Bazel:
 
 ```console
 $ cargo rattle new NAME         # create a new Rattle package folder (--bin for an executable)
+$ cargo rattle init [DIR]       # initialize Rattle.json in an existing folder
 $ cargo rattle pack [FOLDER]    # make NAME-VERSION.zip; print its sha256
 $ cargo rattle add URL          # download, check sha256, write the dependency entry
 $ cargo rattle proof-status     # render the verdict table: what proved what
@@ -838,6 +839,9 @@ cleaning of text, and both sources (a folder, and a `search.json` that a fake se
 
 `tests/test_new.py` covers `new`: creating library and `--bin` packages, `--name` overrides,
 and refusing existing folders, invalid names, and standard library collisions.
+
+`tests/test_init.py` covers `init`: initializing existing folders without overwriting files,
+auto-detecting `src/main.rt` vs `src/lib.rt`, and refusing existing manifests or non-dir paths.
 
 `tests/test_publish.py` covers `publish`, `yank` and `unyank`: each rule of the
 index that an entry can break has a package that breaks it and is refused with the
