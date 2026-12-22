@@ -276,7 +276,7 @@ $ cargo rattle uninstall NAME
 
 | Missing | What happens today |
 |---|---|
-| `new`, `init`, `build`, `check`, `clean`, `doc` | Not commands. Write the folder by hand; build with Bazel or `rattle build --unproved` |
+| `new`, `init`, `build`, `check`, `doc` | Not commands. Write the folder by hand; build with Bazel or `rattle build --unproved` |
 | Installing a package by name | `cargo rattle install tiny` is refused: `cannot install tiny from the index yet: a package archive holds crates and no build file ...`. Only `--path DIR` works. `--git` and `--registry` are not there |
 | `add NAME` | `add` takes a URL. The reader of the index is not in `add` yet |
 | A package that needs another package | A manifest with `requires`, or a `deps` entry that names a crate of another package, is refused by `publish` and by `crates.bzl`, so no such package can be built. Only `std` and the crates of the package itself can be named |

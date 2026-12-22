@@ -11,6 +11,7 @@ into the archive an author uploads, and adds an archive to a program by URL.
 There is no index yet, so `add` takes a URL; `cargo rattle add http` comes with the
 index (rfcs/0000-packages.md, step 5).
 
+  cargo rattle clean            remove a package's build outputs
   cargo rattle pack [FOLDER]    make NAME-VERSION.zip from a folder; print its sha256
   cargo rattle add URL          download an archive, check its sha256, read the
                                 manifest inside, and write the dependency entry
@@ -301,6 +302,101 @@ def cmd_proof_status(args):
         if pr and pr.get("checked"):
             extra = "  (checked: %s)" % pr["checked"]
         print("%-20s %s%s" % (n, marks[p], extra))
+
+
+def _clean_tree_stats(path):
+    """Return (file_count, total_bytes) under `path` without following symlinks."""
+    if path.is_symlink() or path.is_file():
+        try:
+            return 1, path.lstat().st_size
+        except OSError:
+            return 1, 0
+    files, total = 0, 0
+    for root, dirs, names in os.walk(path, followlinks=False):
+        for name in names:
+            p = Path(root) / name
+            files += 1
+            try:
+                total += p.lstat().st_size
+            except OSError:
+                pass
+        for d in dirs:
+            if (Path(root) / d).is_symlink():
+                files += 1
+    return files, total
+
+
+def _rmtree_force(path):
+    """Remove `path` recursively, clearing read-only bits when needed (e.g. Windows)."""
+    def _on_error(func, target, _exc):
+        try:
+            os.chmod(target, 0o700)
+            func(target)
+        except OSError as e:
+            die("could not remove %s: %s" % (target, e))
+
+    if path.is_symlink() or path.is_file():
+        os.chmod(path, 0o700)
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path, onerror=_on_error)
+
+
+def _format_bytes(n):
+    if n < 1024:
+        return "%d B" % n
+    for unit in ("KiB", "MiB", "GiB"):
+        n /= 1024.0
+        if n < 1024.0 or unit == "GiB":
+            return "%.1f %s" % (n, unit)
+    return "%d B" % n
+
+
+def cmd_clean(args):
+    """`cargo rattle clean [--manifest-path FILE] [--doc] [--bench] [--fuzz] [--dry-run]`."""
+    if args.manifest_path:
+        manifest = Path(args.manifest_path)
+        if not manifest.is_file():
+            die("%s does not exist or is not a file" % manifest)
+        root = manifest.resolve().parent
+    else:
+        here = Path.cwd().resolve()
+        ws = locate(here)
+        if ws is not None:
+            root = ws[0].root
+        else:
+            root = package_root(here)
+            if root is None:
+                die("no %s in %s or above it" % (MANIFEST, Path.cwd()))
+
+    target = root / "target"
+    if target.is_symlink():
+        die("%s is a symbolic link; refusing to clean" % target)
+
+    subfolders = []
+    if args.doc:
+        subfolders.append(target / "rattle-doc")
+    if args.bench:
+        subfolders.append(target / "rattle-bench")
+    if args.fuzz:
+        subfolders.append(target / "rattle-fuzz")
+    victims = subfolders if subfolders else ([target] if target.exists() else [])
+    victims = [v for v in victims if v.exists() or v.is_symlink()]
+
+    files, total = 0, 0
+    for victim in victims:
+        if victim.is_symlink():
+            die("%s is a symbolic link; refusing to clean" % victim)
+        f, b = _clean_tree_stats(victim)
+        files += f
+        total += b
+        if not args.dry_run:
+            _rmtree_force(victim)
+
+    suffix = " (dry run)" if args.dry_run else ""
+    verb = "Summary" if args.dry_run else "Removed"
+    print("cargo rattle: %s: %d file%s, %s total%s" % (
+        verb, files, "" if files == 1 else "s", _format_bytes(total), suffix))
 
 
 # ---------------------------------------------------------------------------
@@ -4873,6 +4969,16 @@ def main():
     p.add_argument("name", nargs="+", help="a program, as `install --list` shows it")
     p.add_argument("--root", metavar="DIR", help="the root that `install` used")
     p.set_defaults(fn=cmd_uninstall)
+
+    p = sub.add_parser("clean", help="remove build outputs from target/",
+                       description="Remove build artifacts from target/, or only doc/bench/fuzz "
+                                   "subfolders when those flags are passed.")
+    p.add_argument("--manifest-path", metavar="FILE", help="path to Rattle.json")
+    p.add_argument("--doc", action="store_true", help="remove only target/rattle-doc")
+    p.add_argument("--bench", action="store_true", help="remove only target/rattle-bench")
+    p.add_argument("--fuzz", action="store_true", help="remove only target/rattle-fuzz")
+    p.add_argument("--dry-run", action="store_true", help="report files and size without deleting")
+    p.set_defaults(fn=cmd_clean)
 
     argv = sys.argv[1:]
     # Cargo runs `cargo-rattle rattle ARGS` for `cargo rattle ARGS`; run by
