@@ -2,12 +2,13 @@
 //! formats of the web (RFC 3339 and HTTP dates). See issue #241 (part of
 //! #69).
 //!
-//! Owns: `calendar` (dates and weekdays), `zone` (offsets, POSIX rules and
-//! TZif zone files), `DateTime` here (an instant written in one offset,
-//! with RFC 3339 text), `http` (HTTP dates) and `pattern` (a `DateTime`
-//! written by a pattern of fields). Never absorbs: reading the clock or the
-//! disk; "now" and a zone file's bytes are arguments, so each rule can be
-//! tested on its own. No crates and no `unsafe`.
+//! Owns: `calendar` (dates and weekdays), `duration` (ISO 8601 durations),
+//! `zone` (offsets, POSIX rules and TZif zone files), `DateTime` here (an
+//! instant written in one offset, with RFC 3339 text), `http` (HTTP dates)
+//! and `pattern` (a `DateTime` written by a pattern of fields). Never
+//! absorbs: reading the clock or the disk; "now" and a zone file's bytes are
+//! arguments, so each rule can be tested on its own. No crates and no
+//! `unsafe`.
 //!
 //! The properties `DateTime` keeps, tested in `tests.rs`: an instant and
 //! its date and time in any offset convert both ways, across leap days and
@@ -18,6 +19,7 @@
 //! of minutes.
 
 pub mod calendar;
+pub mod duration;
 pub mod http;
 pub mod pattern;
 pub mod zone;
@@ -61,7 +63,7 @@ impl DateTime {
     pub fn new(date: Date, hour: u32, minute: u32, second: u32, nanos: u32, offset: Offset) -> Option<DateTime> {
         let fits = hour < 24 && minute < 60 && second < 60 && nanos < 1_000_000_000;
         let in_range = (FIRST_DAY..=LAST_DAY).contains(&date.days());
-        (fits && in_range).then_some(DateTime { date, seconds: hour * 3600 + minute * 60 + second, nanos, offset })
+        (fits && in_range).then(|| DateTime { date, seconds: hour * 3600 + minute * 60 + second, nanos, offset })
     }
 
     /// Seconds since the epoch.
@@ -169,3 +171,5 @@ fn digits(text: &str) -> Option<u32> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod duration_tests;

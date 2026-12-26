@@ -32,27 +32,42 @@ class CleanTests(unittest.TestCase):
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(content)
 
-    def test_clean_dry_run_and_targeted_clean_and_full_clean(self):
+    def files(self):
+        return sorted(p for p in (self.pkg / "target").rglob("*") if p.is_file())
+
+    def test_a_dry_run_counts_and_removes_nothing(self):
+        before = self.files()
         with _cwd(self.pkg):
             code, out, err = run_cargo_rattle("clean", "--dry-run")
         self.assertEqual(code, 0, out + err)
-        self.assertIn("3 files, 15 B total (dry run)", out)
-        self.assertTrue((self.pkg / "target").exists())
+        self.assertIn("     Summary 3 files, 15B total\n", err)
+        self.assertIn("no files deleted due to --dry-run", err)
+        self.assertEqual(self.files(), before)
 
         with _cwd(self.pkg):
-            code, out, err = run_cargo_rattle("clean", "--bench")
-        self.assertEqual(code, 0, out + err)
-        self.assertIn("1 file, 5 B total", out)
-        self.assertFalse((self.pkg / "target" / "rattle-bench").exists())
-        self.assertTrue((self.pkg / "target" / "rattle-fuzz").exists())
+            code, _, err = run_cargo_rattle("clean", "--release", "--dry-run")
+        self.assertEqual((code, "Summary 0 files" in err), (0, True), err)
+        self.assertEqual(self.files(), before)
 
-        ro = self.pkg / "target" / "rattle-run" / "demo.bin"
-        os.chmod(ro, stat.S_IREAD)
+    def test_a_dry_run_keeps_a_target_that_is_a_link(self):
+        kept = self.base / "kept"
+        (self.pkg / "target").rename(kept)
+        try:
+            (self.pkg / "target").symlink_to(kept, target_is_directory=True)
+        except OSError:
+            self.skipTest("no right to make a symbolic link here")
+        with _cwd(self.pkg):
+            code, _, err = run_cargo_rattle("clean", "--dry-run")
+        self.assertEqual(code, 0, err)
+        self.assertTrue((self.pkg / "target").is_symlink())
+
+    def test_a_read_only_file_goes_too(self):
+        os.chmod(self.pkg / "target" / "rattle-run" / "demo.bin", stat.S_IREAD)
         with _cwd(self.base):
             code, out, err = run_cargo_rattle(
                 "clean", "--manifest-path", str(self.pkg / "Rattle.json"))
         self.assertEqual(code, 0, out + err)
-        self.assertIn("2 files, 10 B total", out)
+        self.assertIn("Removed 3 files, 15B total", err)
         self.assertFalse((self.pkg / "target").exists())
 
 
